@@ -190,9 +190,12 @@ def main():
                 bird.change_img(6, screen)
         bombs = [bomb for bomb in bombs if bomb is not None]  # Noneを除去
 
-        for bomb in bombs:  # こうかとんと爆弾の衝突判定
+        for bomb in bombs:
             if bird.rct.colliderect(bomb.rct):
                 bird.change_img(8, screen)
+                fonto = pg.font.Font(None, 80)
+                txt = fonto.render("Game Over", True, (255, 0, 0))
+                screen.blit(txt, [WIDTH//2-150, HEIGHT//2])
                 pg.display.update()
                 time.sleep(1)
                 return
