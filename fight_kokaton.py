@@ -184,6 +184,9 @@ def main():
         if bomb is not None:  # ①こうかとんと爆弾の衝突判定
             if bird.rct.colliderect(bomb.rct):
                 bird.change_img(8, screen)
+                fonto = pg.font.Font(None, 80)
+                txt = fonto.render("Game Over", True, (255, 0, 0))
+                screen.blit(txt, [WIDTH//2-150, HEIGHT//2])
                 pg.display.update()
                 time.sleep(1)
                 return
@@ -200,6 +203,8 @@ def main():
             bomb.update(screen)
         if beam is not None:  # ④ビームの更新
             beam.update(screen)
+
+
 
         pg.display.update()
         tmr += 1
