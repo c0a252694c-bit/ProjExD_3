@@ -1,3 +1,4 @@
+import math
 import os
 import random
 import sys
@@ -5,9 +6,9 @@ import time
 import pygame as pg
 
 
-NUM_OF_BOMBS = 5
 WIDTH = 1100  # ゲームウィンドウの幅
 HEIGHT = 650  # ゲームウィンドウの高さ
+NUM_OF_BOMBS = 5  # 爆弾の数
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 
 
@@ -56,6 +57,7 @@ class Bird:
         self.img = __class__.imgs[(+5, 0)]
         self.rct = self.img.get_rect()
         self.rct.center = xy
+        self.dire = (+5, 0)  # こうかとんの向き
 
     def change_img(self, num: int, screen: pg.Surface):
         """
@@ -82,6 +84,7 @@ class Bird:
             self.rct.move_ip(-sum_mv[0], -sum_mv[1])
         if sum_mv != [0, 0]:
             self.img = __class__.imgs[tuple(sum_mv)]
+            self.dire = tuple(sum_mv)
         screen.blit(self.img, self.rct)
 
 
@@ -122,14 +125,15 @@ class Beam:
     """
     def __init__(self, bird: Bird):
         """
-        ビーム画像Surfaceを生成する
+        こうかとんの向きに応じたビーム画像Surfaceを生成する
         引数 bird：ビームを放つこうかとん
         """
-        self.img = pg.image.load("fig/beam.png")
+        self.vx, self.vy = bird.dire
+        angle = math.degrees(math.atan2(-self.vy, self.vx))
+        self.img = pg.transform.rotozoom(pg.image.load("fig/beam.png"), angle, 1.0)
         self.rct = self.img.get_rect()
-        self.rct.centery = bird.rct.centery
-        self.rct.left = bird.rct.right  # ビームの左座標＝こうかとんの右座標
-        self.vx, self.vy = +5, 0
+        self.rct.centerx = bird.rct.centerx + bird.rct.width * self.vx // 5
+        self.rct.centery = bird.rct.centery + bird.rct.height * self.vy // 5
 
     def update(self, screen: pg.Surface):
         """
@@ -139,6 +143,7 @@ class Beam:
         if check_bound(self.rct) == (True, True):
             self.rct.move_ip(self.vx, self.vy)
             screen.blit(self.img, self.rct)
+
 
 class Score:
     """
@@ -155,10 +160,6 @@ class Score:
         self.rct = self.img.get_rect()
         self.rct.center = 100, HEIGHT - 50
 
-
-
-
-
     def update(self, screen: pg.Surface):
         """
         現在のスコアを表示する文字列Surfaceを生成し，画面に転送する
@@ -166,6 +167,7 @@ class Score:
         """
         self.img = self.fonto.render(f"Score: {self.score}", 0, self.color)
         screen.blit(self.img, self.rct)
+
 
 class Explosion:
     """
@@ -199,8 +201,8 @@ def main():
     bird = Bird((300, 200))
     bombs = [Bomb((255, 0, 0), 10) for _ in range(NUM_OF_BOMBS)]
     beams = []
-    score = Score()
     exps = []
+    score = Score()
     clock = pg.time.Clock()
     tmr = 0
     while True:
@@ -213,16 +215,17 @@ def main():
 
         for i, bomb in enumerate(bombs):
             for j, beam in enumerate(beams):
-                if bombs[i] is not None and beam is not None:
+                if bombs[i] is not None and beams[j] is not None:
                     if beam.rct.colliderect(bomb.rct):
+                        exps.append(Explosion(bomb.rct.center))
                         beams[j] = None
                         bombs[i] = None
                         score.score += 1
-                        exps.append(Explosion(bomb.rct.center))
                         bird.change_img(6, screen)
         bombs = [bomb for bomb in bombs if bomb is not None]
         beams = [beam for beam in beams
                  if beam is not None and check_bound(beam.rct) == (True, True)]
+        exps = [exp for exp in exps if exp.life > 0]
 
         for bomb in bombs:
             if bird.rct.colliderect(bomb.rct):
@@ -240,9 +243,8 @@ def main():
             bomb.update(screen)
         for beam in beams:
             beam.update(screen)
-        exps = [exp for exp in exps if exp.life > 0]
         for exp in exps:
-            exp.update(screen)        
+            exp.update(screen)
         score.update(screen)
         pg.display.update()
         tmr += 1
