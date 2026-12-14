@@ -170,7 +170,7 @@ def main():
     bg_img = pg.image.load("fig/pg_bg.jpg")
     bird = Bird((300, 200))
     bomb = Bomb((255, 0, 0), 10)
-    beam = None  # ビームの初期化
+    beam = None
     clock = pg.time.Clock()
     tmr = 0
     while True:
@@ -178,28 +178,27 @@ def main():
             if event.type == pg.QUIT:
                 return
             if event.type == pg.KEYDOWN and event.key == pg.K_SPACE:
-                beam = Beam(bird)  # スペースキーでビーム生成
+                beam = Beam(bird)
         screen.blit(bg_img, [0, 0])
 
-        if bomb is not None:  # ①こうかとんと爆弾の衝突判定
+        if bomb is not None:
             if bird.rct.colliderect(bomb.rct):
                 bird.change_img(8, screen)
                 pg.display.update()
                 time.sleep(1)
                 return
 
-        if bomb is not None and beam is not None:  # ②ビームと爆弾の衝突判定
+        if bomb is not None and beam is not None:
             if beam.rct.colliderect(bomb.rct):
                 beam = None
                 bomb = None
 
         key_lst = pg.key.get_pressed()
         bird.update(key_lst, screen)
-        if bomb is not None:  # ③爆弾の更新
+        if bomb is not None:
             bomb.update(screen)
-        if beam is not None:  # ④ビームの更新
+        if beam is not None:
             beam.update(screen)
-
         pg.display.update()
         tmr += 1
         clock.tick(50)
